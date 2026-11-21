@@ -1,4 +1,6 @@
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+import os
 
 from app.api.upload import router as upload_router
 from app.api.powerbi import router as powerbi_router
@@ -57,6 +59,11 @@ from app.schemas.execution import (
 from app.agents.execution_agent import (
     DataExecutionAgent
 )
+from app.agents.orchestrator import AnalyticsOrchestrator
+from app.core.database import init_db
+from app.api.auth import router as auth_router
+from app.api.history import router as history_router
+from app.api.llm import router as llm_router
 
 from app.api.insight import router as insight_router
 
@@ -75,6 +82,7 @@ from app.api.powerbi_project import (
 )
 
 execution_agent = DataExecutionAgent()
+analytics_orchestrator = AnalyticsOrchestrator()
 
 
 app = FastAPI(
@@ -86,47 +94,46 @@ app = FastAPI(
     version="1.0.0"
 )
 
-app.include_router(upload_router)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        origin.strip()
+        for origin in os.getenv(
+            "CORS_ORIGINS",
+            "http://localhost:5173,http://127.0.0.1:5173",
+        ).split(",")
+        if origin.strip()
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
+init_db()
+
+app.include_router(auth_router)
+app.include_router(history_router)
+app.include_router(llm_router)
+
+app.include_router(upload_router)
 app.include_router(powerbi_router)
-
 app.include_router(
     visualization_router
 )
-
-app.include_router(upload_router)
-
-app.include_router(
-    visualization_router
-)
-
 app.include_router(
     chart_router
 )
-
-app.include_router(upload_router)
 app.include_router(insight_router)
-
-app.include_router(upload_router)
 app.include_router(dashboard_router)
-
 app.include_router(
     dashboard_layout_router
 )
-
 app.include_router(
     dashboard_generate_router
 )
-
 app.include_router(
     powerbi_project_router
 )
-
-# ---------------------------------------------------------
-# Routers
-# ---------------------------------------------------------
-
-app.include_router(upload_router)
 
 
 # ---------------------------------------------------------
@@ -149,6 +156,23 @@ def health():
     return {
         "status": "Backend is running"
     }
+
+
+@app.post("/api/analytics/orchestrate")
+def orchestrate_analysis(request: ExecutionRequest):
+    dataset = dataset_service.get_dataset(request.dataset_id)
+    if dataset is None:
+        raise HTTPException(status_code=404, detail="Dataset not found")
+
+    try:
+        return analytics_orchestrator.run(dataset, request.prompt)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Analysis orchestration failed: {str(exc)}",
+        )
 
 
 # =========================================================

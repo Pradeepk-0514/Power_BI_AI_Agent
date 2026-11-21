@@ -209,11 +209,6 @@ class PromptUnderstandingAgent:
 
                 return column
 
-        # Fallback
-        if self.numeric_columns:
-
-            return self.numeric_columns[0]
-
         return None
 
     # =====================================================

@@ -1,4 +1,5 @@
 from pathlib import Path
+import shutil
 from typing import Any, Dict, List
 
 
@@ -29,7 +30,10 @@ class PowerBIProjectBuilder:
             self.base_directory / project_name
         )
 
-        # Create project directory
+        # Regeneration must not leave files from the previous format.
+        if project_directory.exists():
+            shutil.rmtree(project_directory)
+
         project_directory.mkdir(
             parents=True,
             exist_ok=True

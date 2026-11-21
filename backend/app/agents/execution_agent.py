@@ -30,12 +30,15 @@ class DataExecutionAgent:
                 f"Dataset not found: {file_path}"
             )
 
-        if path.suffix.lower() != ".csv":
+        suffix = path.suffix.lower()
+        if suffix == ".csv":
+            df = pd.read_csv(path)
+        elif suffix in {".xlsx", ".xls"}:
+            df = pd.read_excel(path)
+        else:
             raise ValueError(
-                "Currently only CSV execution is supported."
+                "Supported dataset formats are CSV and Excel."
             )
-
-        df = pd.read_csv(path)
 
         if df.empty:
             raise ValueError(
