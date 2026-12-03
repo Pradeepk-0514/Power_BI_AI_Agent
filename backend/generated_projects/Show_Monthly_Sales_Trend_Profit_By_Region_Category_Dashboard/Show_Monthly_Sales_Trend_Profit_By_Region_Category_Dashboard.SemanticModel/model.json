@@ -1,0 +1,122 @@
+{
+  "name": "SemanticModel",
+  "compatibilityLevel": 1600,
+  "model": {
+    "culture": "en-US",
+    "tables": [
+      {
+        "name": "Dataset",
+        "columns": [
+          {
+            "name": "Scraped At",
+            "dataType": "dateTime"
+          },
+          {
+            "name": "Top Section",
+            "dataType": "string"
+          },
+          {
+            "name": "Subcategory",
+            "dataType": "string"
+          },
+          {
+            "name": "Product Name",
+            "dataType": "string"
+          },
+          {
+            "name": "Brand (heuristic/listing)",
+            "dataType": "string"
+          },
+          {
+            "name": "Price",
+            "dataType": "string"
+          },
+          {
+            "name": "Original Price",
+            "dataType": "string"
+          },
+          {
+            "name": "Discount",
+            "dataType": "string"
+          },
+          {
+            "name": "Rating (listing)",
+            "dataType": "double"
+          },
+          {
+            "name": "Rating (detail)",
+            "dataType": "double"
+          },
+          {
+            "name": "Reviews Count (listing)",
+            "dataType": "double"
+          },
+          {
+            "name": "Reviews Count (detail)",
+            "dataType": "double"
+          },
+          {
+            "name": "Target Audience",
+            "dataType": "string"
+          },
+          {
+            "name": "Availability",
+            "dataType": "string"
+          },
+          {
+            "name": "Product URL",
+            "dataType": "string"
+          },
+          {
+            "name": "Image URL (listing)",
+            "dataType": "string"
+          },
+          {
+            "name": "Image URLs (detail)",
+            "dataType": "string"
+          },
+          {
+            "name": "Full Description",
+            "dataType": "string"
+          },
+          {
+            "name": "Page",
+            "dataType": "double"
+          }
+        ],
+        "measures": [
+          {
+            "name": "Total Page",
+            "expression": "SUM('Dataset'[Page])",
+            "formatString": "#,##0.00",
+            "description": "Calculated total page across the cleaned dataset."
+          },
+          {
+            "name": "Avg Page",
+            "expression": "AVERAGE('Dataset'[Page])",
+            "formatString": "#,##0.00",
+            "description": "Calculated avg page across the cleaned dataset."
+          },
+          {
+            "name": "Total Records",
+            "expression": "COUNTROWS('Dataset')",
+            "formatString": "#,##0",
+            "description": "Calculated total records across the cleaned dataset."
+          },
+          {
+            "name": "Prior Month Page",
+            "expression": "CALCULATE(SUM('Dataset'[Page]), DATEADD('Dataset'[Scraped At], -1, MONTH))",
+            "formatString": "#,##0.00",
+            "description": "Calculated prior month page across the cleaned dataset."
+          },
+          {
+            "name": "Average Rating (Detail)",
+            "expression": "AVERAGE('Dataset'[Rating (detail)])",
+            "formatString": "#,##0.00",
+            "description": "Calculated average rating (detail) across the cleaned dataset."
+          }
+        ]
+      }
+    ]
+  }
+}

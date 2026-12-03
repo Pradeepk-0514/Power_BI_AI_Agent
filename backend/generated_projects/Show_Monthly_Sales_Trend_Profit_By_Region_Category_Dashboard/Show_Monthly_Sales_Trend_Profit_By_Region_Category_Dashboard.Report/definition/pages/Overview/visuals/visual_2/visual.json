@@ -1,0 +1,22 @@
+{
+    "id": "visual_2",
+    "visualType": "horizontal_bar_chart",
+    "name": "Page by Subcategory",
+    "position": {
+        "x": 600,
+        "y": 0,
+        "width": 560,
+        "height": 300
+    },
+    "configuration": {
+        "chart_type": "horizontal_bar_chart",
+        "x_axis": "Subcategory",
+        "y_axis": "Page",
+        "aggregation": "sum",
+        "value_format": "integer",
+        "interactions": {
+            "tooltip": true,
+            "cross_filter": true
+        }
+    }
+}

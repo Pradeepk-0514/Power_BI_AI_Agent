@@ -1,0 +1,22 @@
+{
+    "id": "visual_4",
+    "visualType": "area_chart",
+    "name": "Month Rating (Detail) Trend",
+    "position": {
+        "x": 600,
+        "y": 350,
+        "width": 560,
+        "height": 300
+    },
+    "configuration": {
+        "chart_type": "area_chart",
+        "x_axis": "Scraped At",
+        "y_axis": "Rating (detail)",
+        "aggregation": "sum",
+        "value_format": "number",
+        "interactions": {
+            "tooltip": true,
+            "cross_filter": true
+        }
+    }
+}

@@ -1,0 +1,10 @@
+{
+    "version": "1.0",
+    "artifacts": [
+        {
+            "report": {
+                "path": "Show_Monthly_Sales_Trend_Profit_By_Region_Category_Dashboard.Report"
+            }
+        }
+    ]
+}

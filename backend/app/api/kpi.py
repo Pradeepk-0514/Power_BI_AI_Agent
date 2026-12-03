@@ -7,15 +7,13 @@ from app.schemas.kpi import (
 
 from app.agents.kpi_agent import KPIGenerationAgent
 
-from app.services.dataset_service import DatasetService
+from app.services.dataset_service import dataset_service
 
 
 router = APIRouter(
     prefix="/api/kpi",
     tags=["KPI"]
 )
-
-dataset_service = DatasetService()
 
 
 @router.post(

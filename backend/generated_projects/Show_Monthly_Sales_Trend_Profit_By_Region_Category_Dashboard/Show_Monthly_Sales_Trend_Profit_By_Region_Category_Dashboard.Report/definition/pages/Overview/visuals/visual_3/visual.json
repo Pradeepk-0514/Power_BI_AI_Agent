@@ -1,0 +1,22 @@
+{
+    "id": "visual_3",
+    "visualType": "horizontal_bar_chart",
+    "name": "Page by Brand (Heuristic/Listing)",
+    "position": {
+        "x": 0,
+        "y": 350,
+        "width": 560,
+        "height": 300
+    },
+    "configuration": {
+        "chart_type": "horizontal_bar_chart",
+        "x_axis": "Brand (heuristic/listing)",
+        "y_axis": "Page",
+        "aggregation": "sum",
+        "value_format": "integer",
+        "interactions": {
+            "tooltip": true,
+            "cross_filter": true
+        }
+    }
+}

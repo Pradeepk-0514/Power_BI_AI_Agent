@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 
 
 class PromptRequest(BaseModel):
@@ -13,6 +13,8 @@ class AnalysisTask(BaseModel):
     dimension: Optional[str] = None
     analysis: Optional[str] = None
     time_granularity: Optional[str] = None
+    filter_condition: Optional[str] = None
+    chart_type: Optional[str] = None
 
 
 class PromptAnalysisResponse(BaseModel):
@@ -20,3 +22,5 @@ class PromptAnalysisResponse(BaseModel):
     prompt: str
     intent: str
     tasks: List[AnalysisTask]
+    entities: Dict[str, List[str]] = {}
+    entity_extraction: Dict[str, Any] = {}

@@ -1,3 +1,4 @@
+import shutil
 from pathlib import Path
 from typing import Any, Dict, List
 
@@ -29,6 +30,9 @@ class PowerBIProjectBuilder:
             self.base_directory / project_name
         )
 
+        if project_directory.exists():
+            shutil.rmtree(project_directory)
+
         # Create project directory
         project_directory.mkdir(
             parents=True,
@@ -48,6 +52,9 @@ class PowerBIProjectBuilder:
             file_path = (
                 project_directory / relative_path
             )
+
+            if project_directory not in file_path.resolve().parents:
+                raise ValueError("PBIP file path escapes project directory")
 
             # Create parent directories
             file_path.parent.mkdir(
