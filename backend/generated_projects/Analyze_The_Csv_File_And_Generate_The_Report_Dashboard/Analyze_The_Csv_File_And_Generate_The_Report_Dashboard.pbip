@@ -1,0 +1,10 @@
+{
+    "version": "1.0",
+    "artifacts": [
+        {
+            "report": {
+                "path": "Analyze_The_Csv_File_And_Generate_The_Report_Dashboard.Report"
+            }
+        }
+    ]
+}

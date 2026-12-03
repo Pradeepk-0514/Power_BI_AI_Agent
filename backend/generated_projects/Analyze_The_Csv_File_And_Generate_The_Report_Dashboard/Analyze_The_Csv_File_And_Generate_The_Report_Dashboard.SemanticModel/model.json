@@ -1,0 +1,42 @@
+{
+  "name": "SemanticModel",
+  "compatibilityLevel": 1600,
+  "model": {
+    "culture": "en-US",
+    "tables": [
+      {
+        "name": "Dataset",
+        "columns": [
+          {
+            "name": "Category",
+            "dataType": "string"
+          },
+          {
+            "name": "Budget",
+            "dataType": "double"
+          }
+        ],
+        "measures": [
+          {
+            "name": "Total Budget",
+            "expression": "SUM('Dataset'[Budget])",
+            "formatString": "$#,##0.00",
+            "description": "Calculated total budget across the cleaned dataset."
+          },
+          {
+            "name": "Avg Budget",
+            "expression": "AVERAGE('Dataset'[Budget])",
+            "formatString": "$#,##0.00",
+            "description": "Calculated avg budget across the cleaned dataset."
+          },
+          {
+            "name": "Total Records",
+            "expression": "COUNTROWS('Dataset')",
+            "formatString": "#,##0",
+            "description": "Calculated total records across the cleaned dataset."
+          }
+        ]
+      }
+    ]
+  }
+}

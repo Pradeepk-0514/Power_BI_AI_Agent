@@ -1,5 +1,5 @@
-from pathlib import Path
 import shutil
+from pathlib import Path
 from typing import Any, Dict, List
 
 
@@ -30,10 +30,10 @@ class PowerBIProjectBuilder:
             self.base_directory / project_name
         )
 
-        # Regeneration must not leave files from the previous format.
         if project_directory.exists():
             shutil.rmtree(project_directory)
 
+        # Create project directory
         project_directory.mkdir(
             parents=True,
             exist_ok=True
@@ -52,6 +52,9 @@ class PowerBIProjectBuilder:
             file_path = (
                 project_directory / relative_path
             )
+
+            if project_directory not in file_path.resolve().parents:
+                raise ValueError("PBIP file path escapes project directory")
 
             # Create parent directories
             file_path.parent.mkdir(

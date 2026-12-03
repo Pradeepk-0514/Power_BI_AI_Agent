@@ -23,6 +23,11 @@ from app.agents.chart_configuration_agent import (
     ChartConfigurationAgent
 )
 
+from app.agents.dashboard_generation_agent import (
+    DashboardGenerationAgent
+)
+
+
 router = APIRouter(
     prefix="/api/dashboard",
     tags=["Dashboard Generation"]
@@ -157,12 +162,28 @@ def generate_dashboard(
         ]
     }
 
+    # ---------------------------------------------
+    # 7. Generate final dashboard configuration
+    # ---------------------------------------------
+
+    generation_agent = (
+        DashboardGenerationAgent()
+    )
+
+    result = generation_agent.generate(
+        dashboard_layout
+    )
+
     return {
         "dataset_id": request.dataset_id,
         "prompt": request.prompt,
-        "dashboard_title": dashboard_layout[
+        "dashboard_title": result[
             "dashboard_title"
         ],
-        "status": "generated",
-        "pages": dashboard_layout["pages"]
+        "status": result[
+            "status"
+        ],
+        "pages": result[
+            "pages"
+        ]
     }

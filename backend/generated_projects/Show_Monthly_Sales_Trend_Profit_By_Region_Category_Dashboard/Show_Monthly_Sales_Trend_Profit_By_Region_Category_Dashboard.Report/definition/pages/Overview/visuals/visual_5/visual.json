@@ -1,0 +1,22 @@
+{
+    "id": "visual_5",
+    "visualType": "horizontal_bar_chart",
+    "name": "Rating (Detail) by Brand (Heuristic/Listing)",
+    "position": {
+        "x": 0,
+        "y": 700,
+        "width": 560,
+        "height": 300
+    },
+    "configuration": {
+        "chart_type": "horizontal_bar_chart",
+        "x_axis": "Brand (heuristic/listing)",
+        "y_axis": "Rating (detail)",
+        "aggregation": "sum",
+        "value_format": "number",
+        "interactions": {
+            "tooltip": true,
+            "cross_filter": true
+        }
+    }
+}

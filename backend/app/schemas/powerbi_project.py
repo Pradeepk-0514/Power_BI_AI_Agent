@@ -18,7 +18,4 @@ class PowerBIProjectResponse(BaseModel):
     project_name: str
     status: str
     project_type: str
-    project_directory: str
-    files_created: int
-    created_files: List[str]
     files: List[PowerBIProjectFile]

@@ -1,153 +1,77 @@
-import os
 from pathlib import Path
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, File, HTTPException, UploadFile
 
-from app.core.auth import get_optional_user
-from app.core.database import get_db
-from app.models import DatasetRecord, User
-
-from app.services.dataset_service import dataset_service
 from app.agents.dataset_agent import DatasetUnderstandingAgent
+from app.services.dataset_service import dataset_service
 
-dataset_agent = DatasetUnderstandingAgent()
-
-router = APIRouter(
-    prefix="/api",
-    tags=["Dataset"]
-)
-
-UPLOAD_DIR = (
-    Path(__file__).resolve().parents[2]
-    / "uploads"
-)
+router = APIRouter(prefix="/api", tags=["Dataset"])
+UPLOAD_DIR = Path(__file__).resolve().parents[2] / "uploads"
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-
 ALLOWED_EXTENSIONS = {".csv", ".xlsx", ".xls"}
-MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", str(25 * 1024 * 1024)))
+dataset_agent = DatasetUnderstandingAgent()
 
 
 @router.post("/upload")
-async def upload_dataset(
-    file: UploadFile = File(...),
-    db: Session = Depends(get_db),
-    user: User | None = Depends(get_optional_user),
-):
-
+async def upload_dataset(file: UploadFile = File(...)):
     if not file.filename:
-        raise HTTPException(
-            status_code=400,
-            detail="No filename provided"
-        )
-
+        raise HTTPException(400, "No filename provided")
     extension = Path(file.filename).suffix.lower()
-
     if extension not in ALLOWED_EXTENSIONS:
-        raise HTTPException(
-            status_code=400,
-            detail="Only CSV and Excel files are supported"
-        )
+        raise HTTPException(400, "Only CSV and Excel files (.csv, .xlsx, .xls) are supported")
 
-    safe_filename = Path(file.filename).name
-    stored_filename = f"{uuid4().hex}{Path(safe_filename).suffix.lower()}"
-    file_path = (UPLOAD_DIR / stored_filename).resolve()
-
+    safe_name = f"{uuid4().hex}_{Path(file.filename).name}"
+    file_path = UPLOAD_DIR / safe_name
+    total_bytes = 0
     try:
         with file_path.open("wb") as buffer:
-            written = 0
             while chunk := await file.read(1024 * 1024):
-                written += len(chunk)
-                if written > MAX_UPLOAD_BYTES:
-                    buffer.close()
-                    file_path.unlink(missing_ok=True)
-                    raise HTTPException(
-                        status_code=413,
-                        detail="Uploaded file exceeds the configured size limit",
-                    )
+                total_bytes += len(chunk)
                 buffer.write(chunk)
-
+        if total_bytes == 0:
+            file_path.unlink(missing_ok=True)
+            raise HTTPException(400, "Uploaded file is empty")
+        dataset = dataset_service.register_dataset(file.filename, str(file_path))
+        return {
+            "status": "success",
+            "dataset_id": dataset["dataset_id"],
+            "filename": dataset["filename"],
+            "file_size_bytes": total_bytes,
+            "dataset_status": dataset["status"],
+        }
     except HTTPException:
         raise
     except Exception as exc:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Failed to save file: {str(exc)}"
-        )
+        file_path.unlink(missing_ok=True)
+        raise HTTPException(500, f"Failed to save file: {exc}")
 
-    dataset = dataset_service.register_dataset(
-        filename=safe_filename,
-        file_path=str(file_path)
-    )
-
-    record = DatasetRecord(
-        id=dataset["dataset_id"],
-        user_id=user.id if user else None,
-        filename=safe_filename,
-        file_path=str(file_path),
-        status="uploaded",
-    )
-    db.add(record)
-    db.commit()
-
-    return {
-        "status": "success",
-        "dataset_id": dataset["dataset_id"],
-        "filename": safe_filename,
-        "file_path": dataset["file_path"],
-        "dataset_status": dataset["status"]
-    }
 
 @router.post("/dataset/{dataset_id}/analyze")
-def analyze_dataset(
-    dataset_id: str,
-    db: Session = Depends(get_db),
-):
-
+def analyze_dataset(dataset_id: str):
     dataset = dataset_service.get_dataset(dataset_id)
-
-    if dataset is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Dataset not found"
-        )
-
+    if not dataset:
+        raise HTTPException(404, "Dataset not found")
     try:
-        profile = dataset_agent.analyze(
-            dataset["file_path"]
+        raw_path = dataset.get("raw_file_path") or dataset["file_path"]
+        cleaned_path = UPLOAD_DIR / f"cleaned_{dataset_id}.csv"
+        profile = dataset_agent.analyze(raw_path, cleaned_output_path=str(cleaned_path))
+        updated = dataset_service.update_profile(
+            dataset_id,
+            profile,
+            cleaned_file_path=profile.get("cleaned_file_path"),
+            cleaning_report=profile.get("cleaning_report"),
         )
-
+        return updated
+    except ValueError as exc:
+        raise HTTPException(400, f"Invalid dataset: {exc}")
     except Exception as exc:
-        raise HTTPException(
-            status_code=500,
-            detail=f"Dataset analysis failed: {str(exc)}"
-        )
+        raise HTTPException(500, f"Dataset analysis failed: {exc}")
 
-    updated_dataset = dataset_service.update_profile(
-        dataset_id,
-        profile
-    )
-
-    db_record = db.query(DatasetRecord).filter(
-        DatasetRecord.id == dataset_id
-    ).first()
-    if db_record:
-        db_record.status = "analyzed"
-        db_record.profile = profile
-        db.commit()
-
-    return updated_dataset
 
 @router.get("/dataset/{dataset_id}")
 def get_dataset(dataset_id: str):
-
     dataset = dataset_service.get_dataset(dataset_id)
-
-    if dataset is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Dataset not found"
-        )
-
+    if not dataset:
+        raise HTTPException(404, "Dataset not found")
     return dataset

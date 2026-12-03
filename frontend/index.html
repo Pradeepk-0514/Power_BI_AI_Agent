@@ -1,12 +1,1555 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Power BI AI Agent</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Power BI AI Agent · Obsidian Analytics Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+  <style>
+    :root {
+      --bg: #0B0F17;
+      --bg-elevated: #131A26;
+      --bg-glass: rgba(19, 26, 38, 0.86);
+      --bg-input: #0E1420;
+      --border: #1E293B;
+      --border-strong: #2B3B55;
+      --emerald: #10B981;
+      --emerald-dim: rgba(16, 185, 129, 0.14);
+      --cyan: #06B6D4;
+      --cyan-dim: rgba(6, 182, 212, 0.14);
+      --amber: #F59E0B;
+      --amber-dim: rgba(245, 158, 11, 0.14);
+      --rose: #F43F5E;
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+      --dim: #64748B;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(900px 420px at 12% -6%, rgba(16, 185, 129, 0.12), transparent 60%),
+        radial-gradient(800px 380px at 88% -8%, rgba(6, 182, 212, 0.10), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      font: 14px/1.55 var(--sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 26px 26px 64px;
+    }
+
+    /* Top Brand Bar */
+    .brand-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .logo-mark {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--emerald), var(--cyan));
+      display: grid;
+      place-items: center;
+      color: #04130D;
+      font-weight: 800;
+      font-size: 16px;
+      box-shadow: 0 0 24px rgba(16, 185, 129, 0.35);
+      flex: none;
+    }
+
+    .eyebrow {
+      font: 700 10.5px/1 var(--mono);
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--emerald);
+    }
+
+    .brand-title {
+      margin: 4px 0 0;
+      font-size: clamp(20px, 2.2vw, 26px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--text);
+    }
+
+    .brand-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font: 500 12px/1 var(--sans);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 10px var(--emerald);
+    }
+
+    .dot.busy {
+      background: var(--amber);
+      box-shadow: 0 0 10px var(--amber);
+      animation: pulse 1s infinite alternate;
+    }
+
+    .dot.err {
+      background: var(--rose);
+      box-shadow: 0 0 10px var(--rose);
+    }
+
+    @keyframes pulse {
+      from { opacity: 0.45; transform: scale(0.9); }
+      to { opacity: 1; transform: scale(1.15); }
+    }
+
+    /* Perfectly Aligned Two-Column Control Header */
+    .control-header {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 18px;
+      align-items: stretch;
+      margin-bottom: 14px;
+    }
+
+    .panel {
+      background: var(--bg-glass);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .upload-card,
+    .prompt-card {
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 196px;
+    }
+
+    .card-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .card-label {
+      font: 700 12px/1 var(--mono);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-badge {
+      background: var(--emerald-dim);
+      color: var(--emerald);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 3px 7px;
+      border-radius: 6px;
+      font: 700 10px/1 var(--mono);
+    }
+
+    .dropzone {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 16px;
+      border: 1.5px dashed var(--border-strong);
+      border-radius: 13px;
+      background: var(--bg-input);
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s, transform 0.15s;
+      position: relative;
+    }
+
+    .dropzone:hover,
+    .dropzone.dragover {
+      border-color: var(--emerald);
+      background: rgba(16, 185, 129, 0.06);
+    }
+
+    .dropzone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .drop-title {
+      font-weight: 600;
+      color: var(--text);
+      font-size: 13.5px;
+      margin-bottom: 4px;
+    }
+
+    .drop-sub {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .file-meta {
+      margin-top: 8px;
+      font: 500 11.5px/1.3 var(--mono);
+      color: var(--emerald);
+      word-break: break-word;
+    }
+
+    .prompt-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .prompt-row {
+      flex: 1;
+      display: flex;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    textarea#prompt {
+      flex: 1;
+      resize: none;
+      border: 1px solid var(--border-strong);
+      border-radius: 13px;
+      background: var(--bg-input);
+      color: var(--text);
+      padding: 13px 15px;
+      font: 14px/1.5 var(--sans);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      min-height: 92px;
+    }
+
+    textarea#prompt:focus {
+      border-color: var(--emerald);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+    }
+
+    .prompt-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 170px;
+      flex: none;
+    }
+
+    button {
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 15px;
+      font: 700 13px/1.2 var(--sans);
+      cursor: pointer;
+      transition: transform 0.15s, opacity 0.15s, box-shadow 0.2s, background 0.2s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+
+    button:hover:not(:disabled) { transform: translateY(-1px); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .btn-primary {
+      flex: 1;
+      background: linear-gradient(135deg, var(--emerald), #059669);
+      color: #03150E;
+      box-shadow: 0 8px 24px rgba(16, 185, 129, 0.28);
+    }
+
+    .btn-secondary {
+      background: rgba(30, 41, 59, 0.85);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+    }
+
+    .btn-cyan {
+      background: var(--cyan-dim);
+      color: var(--cyan);
+      border: 1px solid rgba(6, 182, 212, 0.35);
+    }
+
+    .prompt-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .chip {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s;
+    }
+
+    .chip:hover {
+      border-color: var(--cyan);
+      color: var(--text);
+    }
+
+    /* Compact Status & Provenance Bar */
+    .meta-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .meta-box {
+      padding: 13px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .meta-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .meta-title {
+      font: 700 11px/1 var(--mono);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .badge {
+      font: 700 10px/1 var(--mono);
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--emerald-dim);
+      color: var(--emerald);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .badge.cyan {
+      background: var(--cyan-dim);
+      color: var(--cyan);
+      border-color: rgba(6, 182, 212, 0.3);
+    }
+
+    .badge.amber {
+      background: var(--amber-dim);
+      color: var(--amber);
+      border-color: rgba(245, 158, 11, 0.3);
+    }
+
+    .cleaning-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .stat-pill {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font: 500 11.5px/1.2 var(--mono);
+      color: var(--muted);
+    }
+
+    .stat-pill strong { color: var(--text); }
+
+    .tags-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-height: 76px;
+      overflow-y: auto;
+    }
+
+    .entity-tag {
+      font: 500 11px/1.2 var(--mono);
+      padding: 4px 8px;
+      border-radius: 7px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+    }
+
+    .entity-tag span {
+      color: var(--cyan);
+      margin-right: 4px;
+    }
+
+    .dax-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .dax-drawer {
+      display: none;
+      margin-bottom: 18px;
+      padding: 16px 20px;
+    }
+
+    .dax-drawer.open { display: block; }
+
+    .dax-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .dax-item {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .dax-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .dax-item-head strong {
+      font-size: 13px;
+      color: var(--emerald);
+    }
+
+    .copy-btn {
+      padding: 4px 9px;
+      font: 600 11px/1 var(--mono);
+      border-radius: 7px;
+      background: var(--bg-elevated);
+      color: var(--muted);
+      border: 1px solid var(--border-strong);
+    }
+
+    .copy-btn:hover { color: var(--text); border-color: var(--emerald); }
+
+    .dax-code {
+      margin: 0;
+      font: 12px/1.45 var(--mono);
+      color: #E2E8F0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* Dashboard Toolbar + Cross-Filter Bar */
+    .toolbar {
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar.show { display: flex; }
+
+    .toolbar-left {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .dash-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .filter-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px 8px;
+    }
+
+    .filter-label {
+      font: 700 10.5px/1 var(--mono);
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-right: 2px;
+    }
+
+    .filter-pill {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 4px 8px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    .filter-pill:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.04);
+      transform: none;
+    }
+
+    .filter-pill.active {
+      background: var(--emerald-dim);
+      color: var(--emerald);
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* KPI Strip */
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .kpi-card {
+      padding: 16px 18px;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+
+    .kpi-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+    }
+
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--emerald), var(--cyan));
+      opacity: 0.75;
+    }
+
+    .kpi-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .kpi-name {
+      font: 700 11px/1.2 var(--mono);
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+    }
+
+    .kpi-delta {
+      font: 700 11px/1 var(--mono);
+      padding: 3px 7px;
+      border-radius: 999px;
+    }
+
+    .kpi-delta.up { background: var(--emerald-dim); color: var(--emerald); }
+    .kpi-delta.down { background: rgba(244, 63, 94, 0.14); color: var(--rose); }
+    .kpi-delta.neutral { background: var(--amber-dim); color: var(--amber); }
+
+    .kpi-value {
+      margin: 10px 0 6px;
+      font-size: clamp(24px, 2.3vw, 30px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--text);
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    /* Interactive Charts Grid */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .chart-card {
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      min-height: 370px;
+    }
+
+    .chart-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .chart-title {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .chart-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .chart-box {
+      flex: 1;
+      width: 100%;
+      min-height: 295px;
+    }
+
+    /* Insights Section */
+    .insights-panel {
+      padding: 18px 20px;
+      display: none;
+    }
+
+    .insights-panel.show { display: block; }
+
+    .insights-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .insight-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--amber);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .insight-card.positive { border-left-color: var(--emerald); }
+    .insight-card.info { border-left-color: var(--cyan); }
+
+    .insight-type {
+      font: 700 10px/1 var(--mono);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .insight-text {
+      font-size: 13px;
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .empty-state {
+      padding: 56px 24px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .empty-state h3 {
+      margin: 0 0 8px;
+      color: var(--text);
+      font-size: 18px;
+    }
+
+    @media (max-width: 980px) {
+      .control-header { grid-template-columns: 1fr; }
+      .meta-strip { grid-template-columns: 1fr; }
+      .charts-grid { grid-template-columns: 1fr; }
+      .prompt-row { flex-direction: column; }
+      .prompt-actions { width: 100%; flex-direction: row; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- Top Header -->
+    <header class="brand-bar">
+      <div class="brand-left">
+        <div class="logo-mark">BI</div>
+        <div>
+          <div class="eyebrow">Obsidian &amp; Emerald · Multi-Agent BI Studio</div>
+          <h1 class="brand-title">Power BI AI Agent</h1>
+        </div>
+      </div>
+      <div class="brand-right">
+        <div class="status-pill">
+          <span id="status-dot" class="dot"></span>
+          <span id="status">Ready — drop a CSV or Excel dataset to begin.</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Symmetric Equal-Height Control Header -->
+    <section class="control-header">
+      <div class="panel upload-card">
+        <div class="card-label-row">
+          <div class="card-label"><span class="step-badge">01</span> Dataset Upload &amp; Auto-Clean</div>
+          <span id="health-badge" class="badge" style="display:none"></span>
+        </div>
+        <label class="dropzone" id="dropzone">
+          <input id="file" type="file" accept=".csv,.xlsx,.xls" />
+          <div class="drop-title" id="drop-title">Drop CSV or Excel file here, or click to browse</div>
+          <div class="drop-sub">Auto-cleans whitespace, duplicates, currency/%, dates &amp; nulls</div>
+          <div class="file-meta" id="file-meta"></div>
+        </label>
+      </div>
+
+      <div class="panel prompt-card">
+        <div class="card-label-row">
+          <div class="card-label"><span class="step-badge">02</span> AI Analytics Brief</div>
+          <span id="ai-provider-badge" class="badge cyan">GLiNER + DeepSeek-V3.2</span>
+        </div>
+        <div class="prompt-body">
+          <div class="prompt-row">
+            <textarea id="prompt" placeholder="Example: Build an interactive executive dashboard showing monthly sales trend, profit by region, category share, and top performing products."></textarea>
+            <div class="prompt-actions">
+              <button id="generate" class="btn-primary">Generate Dashboard</button>
+              <button id="reset" class="btn-secondary" type="button">Reset</button>
+            </div>
+          </div>
+          <div class="prompt-chips">
+            <span style="font-size:11px;color:var(--dim)">Quick briefs:</span>
+            <button type="button" class="chip" data-prompt="Show monthly sales trend, profit by region, category share, and top products">Executive Overview</button>
+            <button type="button" class="chip" data-prompt="Compare revenue and profit margin across categories and customer segments">Margin &amp; Segments</button>
+            <button type="button" class="chip" data-prompt="Analyze quarterly growth trend and payment mode breakdown">Growth &amp; Payments</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Compact Status Strip: Cleaning Summary | GLiNER Tags | DAX Drawer Trigger -->
+    <section class="meta-strip" id="meta-strip" style="display:none">
+      <div class="panel meta-box">
+        <div class="meta-head">
+          <span class="meta-title">Data Cleaning &amp; Health</span>
+          <span id="clean-score-badge" class="badge">100% Healthy</span>
+        </div>
+        <div class="cleaning-stats" id="cleaning-stats"></div>
+      </div>
+
+      <div class="panel meta-box">
+        <div class="meta-head">
+          <span class="meta-title">Extracted BI Entities</span>
+          <span id="ner-provider-badge" class="badge cyan">grounded</span>
+        </div>
+        <div class="tags-wrap" id="entity-tags"></div>
+      </div>
+
+      <div class="panel meta-box">
+        <div class="meta-head">
+          <span class="meta-title">Semantic Model DAX</span>
+          <span id="dax-provider-badge" class="badge amber">DAX</span>
+        </div>
+        <div class="dax-toggle-row">
+          <span id="dax-count-label" style="font-size:12px;color:var(--muted)">0 DAX measures generated</span>
+          <button type="button" id="toggle-dax" class="btn-cyan" style="padding:7px 12px;font-size:12px;">View DAX Queries</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Collapsible Generated DAX Drawer -->
+    <section class="panel dax-drawer" id="dax-drawer">
+      <div class="meta-head">
+        <div>
+          <div class="eyebrow">Power BI SemanticModel · Dataset.tmdl &amp; model.json</div>
+          <strong style="font-size:15px;">Generated DAX Measures</strong>
+        </div>
+        <button type="button" id="copy-all-dax" class="copy-btn">Copy All DAX</button>
+      </div>
+      <div class="dax-grid" id="dax-grid"></div>
+    </section>
+
+    <!-- Interactive Dashboard Toolbar & Cross-Filter Pills -->
+    <section class="panel toolbar" id="toolbar">
+      <div class="toolbar-left">
+        <h2 class="dash-title" id="dash-title">Executive Analytics Dashboard</h2>
+        <div class="filter-bar" id="filter-bar"></div>
+      </div>
+      <div class="toolbar-actions">
+        <button type="button" id="clear-filters" class="btn-secondary" style="display:none;padding:9px 12px;font-size:12px;">Clear Filters</button>
+        <a id="download" style="display:none;text-decoration:none;" target="_blank">
+          <button type="button" class="btn-primary" style="padding:10px 16px;">Download .pbip Project</button>
+        </a>
+      </div>
+    </section>
+
+    <!-- KPI Cards -->
+    <section class="kpis" id="kpis"></section>
+
+    <!-- Interactive ECharts Canvas -->
+    <section id="charts-area">
+      <div class="panel empty-state" id="empty-state">
+        <h3>Your Interactive BI Dashboard Awaits</h3>
+        <p>Upload any CSV or Excel dataset above and describe what you want to explore. All numbers, KPIs, and visuals are computed in real time from your cleaned data.</p>
+      </div>
+      <div class="charts-grid" id="charts-grid" style="display:none"></div>
+    </section>
+
+    <!-- Executive Insights -->
+    <section class="panel insights-panel" id="insights-panel">
+      <div class="meta-head">
+        <div>
+          <div class="eyebrow" style="color:var(--amber)">Automated Business Intelligence</div>
+          <strong style="font-size:16px;">Key Insights &amp; Performance Drivers</strong>
+        </div>
+      </div>
+      <div class="insights-grid" id="insights-grid"></div>
+    </section>
+  </div>
+
+  <script>
+    const API = (window.location.protocol === "file:" || (window.location.port && window.location.port !== "8000" && !window.location.pathname.startsWith("/app")))
+      ? "http://127.0.0.1:8000"
+      : window.location.origin;
+
+    const PALETTE = ["#10B981", "#06B6D4", "#F59E0B", "#34D399", "#22D3EE", "#FBBF24", "#6EE7B7", "#38BDF8"];
+    const $ = (id) => document.getElementById(id);
+
+    let state = {
+      datasetId: null,
+      analyzedFileSignature: null,
+      cleaningReport: null,
+      filterDimensions: [],
+      activeFilters: {},
+      kpis: [],
+      charts: [],
+      chartInstances: [],
+    };
+
+    function setStatus(text, mode = "ok") {
+      $("status").textContent = text;
+      const dot = $("status-dot");
+      dot.className = "dot" + (mode === "busy" ? " busy" : mode === "err" ? " err" : "");
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? "").replace(/[&<>'"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" }[c]));
+    }
+
+    function formatCompact(val, fmt = "number") {
+      const n = Number(val ?? 0);
+      if (!Number.isFinite(n)) return "0";
+      if (fmt === "percentage") return `${n.toFixed(1)}%`;
+      if (fmt === "integer") return Math.round(n).toLocaleString();
+      const prefix = fmt === "currency" ? "$" : "";
+      const abs = Math.abs(n);
+      const sign = n < 0 ? "-" : "";
+      if (abs >= 1e9) return `${sign}${prefix}${(abs / 1e9).toFixed(2)}B`;
+      if (abs >= 1e6) return `${sign}${prefix}${(abs / 1e6).toFixed(2)}M`;
+      if (abs >= 1e4) return `${sign}${prefix}${(abs / 1e3).toFixed(1)}K`;
+      if (abs >= 1e3) return `${sign}${prefix}${(abs / 1e3).toFixed(2)}K`;
+      return `${sign}${prefix}${abs % 1 !== 0 ? abs.toLocaleString(undefined, { maximumFractionDigits: 2 }) : abs.toLocaleString()}`;
+    }
+
+    function formatExact(val, fmt = "number") {
+      const n = Number(val ?? 0);
+      if (!Number.isFinite(n)) return "0";
+      if (fmt === "percentage") return `${n.toFixed(2)}%`;
+      if (fmt === "integer") return Math.round(n).toLocaleString();
+      const prefix = fmt === "currency" ? "$" : "";
+      return `${prefix}${n.toLocaleString(undefined, { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
+    }
+
+    // Drag & Drop + File Selection
+    const dropzone = $("dropzone");
+    const fileInput = $("file");
+
+    ["dragenter", "dragover"].forEach((ev) => dropzone.addEventListener(ev, (e) => {
+      e.preventDefault();
+      dropzone.classList.add("dragover");
+    }));
+    ["dragleave", "drop"].forEach((ev) => dropzone.addEventListener(ev, (e) => {
+      e.preventDefault();
+      dropzone.classList.remove("dragover");
+    }));
+    dropzone.addEventListener("drop", (e) => {
+      if (e.dataTransfer?.files?.length) {
+        fileInput.files = e.dataTransfer.files;
+        onFileChosen();
+      }
+    });
+    fileInput.addEventListener("change", onFileChosen);
+
+    function onFileChosen() {
+      const f = fileInput.files[0];
+      if (!f) return;
+      state.datasetId = null;
+      state.analyzedFileSignature = null;
+      $("drop-title").textContent = f.name;
+      $("file-meta").textContent = `${(f.size / 1024).toFixed(1)} KB · Ready to clean & analyze`;
+      setStatus(`Selected ${f.name}. Add a brief or click Generate Dashboard.`);
+    }
+
+    document.querySelectorAll(".chip[data-prompt]").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        $("prompt").value = chip.dataset.prompt;
+      });
+    });
+
+    $("toggle-dax").addEventListener("click", () => {
+      const drawer = $("dax-drawer");
+      const isOpen = drawer.classList.toggle("open");
+      $("toggle-dax").textContent = isOpen ? "Hide DAX Queries" : "View DAX Queries";
+    });
+
+    $("copy-all-dax").addEventListener("click", async () => {
+      const text = (state.kpis || []).map((k) => `${k.name} =\n${k.expression}`).join("\n\n");
+      if (!text) return;
+      await navigator.clipboard.writeText(text);
+      $("copy-all-dax").textContent = "Copied!";
+      setTimeout(() => { $("copy-all-dax").textContent = "Copy All DAX"; }, 1400);
+    });
+
+    $("clear-filters").addEventListener("click", () => applyCrossFilter(null, null, true));
+
+    function disposeCharts() {
+      state.chartInstances.forEach((inst) => inst.dispose());
+      state.chartInstances = [];
+    }
+
+    function resetView() {
+      disposeCharts();
+      state = {
+        datasetId: null,
+        analyzedFileSignature: null,
+        cleaningReport: null,
+        filterDimensions: [],
+        activeFilters: {},
+        kpis: [],
+        charts: [],
+        chartInstances: [],
+      };
+      fileInput.value = "";
+      $("drop-title").textContent = "Drop CSV or Excel file here, or click to browse";
+      $("file-meta").textContent = "";
+      $("health-badge").style.display = "none";
+      $("meta-strip").style.display = "none";
+      $("dax-drawer").classList.remove("open");
+      $("toolbar").classList.remove("show");
+      $("kpis").innerHTML = "";
+      $("charts-grid").style.display = "none";
+      $("charts-grid").innerHTML = "";
+      $("empty-state").style.display = "block";
+      $("insights-panel").classList.remove("show");
+      $("download").style.display = "none";
+      setStatus("Ready — drop a CSV or Excel dataset to begin.");
+    }
+
+    $("reset").addEventListener("click", resetView);
+
+    $("generate").addEventListener("click", async () => {
+      const file = fileInput.files[0];
+      const prompt = $("prompt").value.trim() || "Build an executive business dashboard with key trends, category breakdowns, and KPIs";
+      if (!$("prompt").value.trim()) $("prompt").value = prompt;
+
+      if (!file && !state.datasetId) {
+        setStatus("Please upload a CSV or Excel dataset first.", "err");
+        return;
+      }
+
+      $("generate").disabled = true;
+      try {
+        const sig = file ? `${file.name}:${file.size}:${file.lastModified}` : state.analyzedFileSignature;
+        if (!state.datasetId || sig !== state.analyzedFileSignature) {
+          setStatus("Uploading dataset...", "busy");
+          const form = new FormData();
+          form.append("file", file);
+          const upRes = await fetch(`${API}/api/upload`, { method: "POST", body: form });
+          if (!upRes.ok) throw new Error(await upRes.text());
+          const uploaded = await upRes.json();
+          state.datasetId = uploaded.dataset_id;
+
+          setStatus("Auto-cleaning data & profiling schema...", "busy");
+          const anRes = await fetch(`${API}/api/dataset/${state.datasetId}/analyze`, { method: "POST" });
+          if (!anRes.ok) throw new Error(await anRes.text());
+          const analyzed = await anRes.json();
+          state.analyzedFileSignature = sig;
+          state.cleaningReport = analyzed.cleaning_report;
+          renderCleaningPreview(analyzed);
+        }
+
+        setStatus("Running GLiNER, DeepSeek DAX, and Pandas analytics...", "busy");
+        const orchRes = await fetch(`${API}/api/orchestrate`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dataset_id: state.datasetId, prompt }),
+        });
+        if (!orchRes.ok) throw new Error(await orchRes.text());
+        const data = await orchRes.json();
+
+        state.activeFilters = {};
+        renderDashboard(data);
+        setStatus(`Dashboard ready · ${data.files_created} PBIP files built.`, "ok");
+      } catch (err) {
+        setStatus(`Error: ${err.message}`, "err");
+      } finally {
+        $("generate").disabled = false;
+      }
+    });
+
+    function renderCleaningPreview(analyzed) {
+      const rep = analyzed.cleaning_report || {};
+      const prof = analyzed.profile || {};
+      $("file-meta").textContent = `${prof.rows?.toLocaleString() || 0} cleaned rows × ${prof.columns || 0} cols`;
+      $("health-badge").textContent = `${rep.health_score ?? 100}% Health`;
+      $("health-badge").style.display = "inline-block";
+    }
+
+    function renderDashboard(data) {
+      state.cleaningReport = data.cleaning_report || {};
+      state.filterDimensions = data.filter_dimensions || [];
+      state.kpis = data.kpis || [];
+      state.charts = data.dashboard?.pages?.[0]?.visuals || [];
+
+      $("meta-strip").style.display = "grid";
+      renderCleaningReport(state.cleaningReport, data.profile_summary || {});
+      renderEntities(data.entities || {}, data.entity_extraction || {});
+      renderDaxDrawer(state.kpis, data.dax_generation || {});
+
+      $("dash-title").textContent = data.title || "Executive Analytics Dashboard";
+      $("toolbar").classList.add("show");
+      renderFilterBar();
+
+      const dl = $("download");
+      dl.href = `${API}/api/projects/${encodeURIComponent(data.project_name)}/download`;
+      dl.style.display = "inline-block";
+
+      renderKpis(state.kpis);
+      renderCharts(state.charts);
+      renderInsights(data.insights || []);
+    }
+
+    function renderCleaningReport(rep, prof) {
+      $("clean-score-badge").textContent = `${rep.health_score ?? 100}% Health`;
+      const items = [
+        `<strong>${(rep.rows_after ?? prof.rows ?? 0).toLocaleString()}</strong> rows`,
+        `<strong>${rep.duplicates_removed ?? 0}</strong> dupes removed`,
+        `<strong>${rep.nulls_handled ?? 0}</strong> nulls imputed`,
+        `<strong>${(rep.date_columns_standardized || []).length}</strong> ISO dates`,
+      ];
+      if ((rep.currency_columns_parsed || []).length) {
+        items.push(`<strong>${rep.currency_columns_parsed.length}</strong> currency parsed`);
+      }
+      if ((rep.percentage_columns_parsed || []).length) {
+        items.push(`<strong>${rep.percentage_columns_parsed.length}</strong> % parsed`);
+      }
+      $("cleaning-stats").innerHTML = items.map((t) => `<span class="stat-pill">${t}</span>`).join("");
+    }
+
+    function renderEntities(entities, extraction) {
+      const prov = extraction.provider === "huggingface_gliner" ? "GLiNER live" : "Semantic Grounding";
+      $("ner-provider-badge").textContent = prov;
+      const tags = Object.entries(entities).flatMap(([label, vals]) =>
+        (vals || []).map((v) => `<span class="entity-tag"><span>${escapeHtml(label)}</span>${escapeHtml(v)}</span>`)
+      );
+      $("entity-tags").innerHTML = tags.length ? tags.join("") : `<span class="stat-pill">Auto-mapped schema</span>`;
+    }
+
+    function renderDaxDrawer(kpis, daxMeta) {
+      const isDeepSeek = daxMeta.provider === "huggingface_deepseek";
+      $("dax-provider-badge").textContent = isDeepSeek ? "DeepSeek-V3.2" : "Grounded DAX";
+      $("ai-provider-badge").textContent = isDeepSeek ? "GLiNER + DeepSeek-V3.2 Live" : "Semantic + Grounded DAX";
+      $("dax-count-label").textContent = `${kpis.length} DAX measures ready for PBIP`;
+
+      $("dax-grid").innerHTML = kpis.map((k, idx) => `
+        <div class="dax-item">
+          <div class="dax-item-head">
+            <strong>${escapeHtml(k.name)}</strong>
+            <button type="button" class="copy-btn" data-dax-idx="${idx}">Copy</button>
+          </div>
+          <pre class="dax-code">${escapeHtml(k.expression)}</pre>
+        </div>
+      `).join("");
+
+      $("dax-grid").querySelectorAll(".copy-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const item = kpis[Number(btn.dataset.daxIdx)];
+          if (!item) return;
+          await navigator.clipboard.writeText(`${item.name} = ${item.expression}`);
+          btn.textContent = "Copied!";
+          setTimeout(() => { btn.textContent = "Copy"; }, 1200);
+        });
+      });
+    }
+
+    function renderFilterBar() {
+      const dims = state.filterDimensions || [];
+      if (!dims.length) {
+        $("filter-bar").innerHTML = `<span style="font-size:12px;color:var(--muted)">Click any chart bar or slice to cross-filter</span>`;
+        $("clear-filters").style.display = "none";
+        return;
+      }
+      const hasActive = Object.keys(state.activeFilters).length > 0;
+      $("clear-filters").style.display = hasActive ? "inline-flex" : "none";
+
+      $("filter-bar").innerHTML = dims.slice(0, 3).map((d) => {
+        const activeVal = state.activeFilters[d.column] || null;
+        const pills = d.values.slice(0, 5).map((val) => {
+          const isActive = activeVal === val;
+          return `<button type="button" class="filter-pill ${isActive ? "active" : ""}" data-col="${escapeHtml(d.column)}" data-val="${escapeHtml(val)}">${escapeHtml(val)}</button>`;
+        }).join("");
+        return `
+          <div class="filter-group">
+            <span class="filter-label">${escapeHtml(d.column.replace(/_/g, " "))}:</span>
+            <button type="button" class="filter-pill ${!activeVal ? "active" : ""}" data-col="${escapeHtml(d.column)}" data-val="">All</button>
+            ${pills}
+          </div>
+        `;
+      }).join("");
+
+      $("filter-bar").querySelectorAll(".filter-pill").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const col = btn.dataset.col;
+          const val = btn.dataset.val;
+          applyCrossFilter(col, val || null, false);
+        });
+      });
+    }
+
+    async function applyCrossFilter(col, val, clearAll = false) {
+      if (!state.datasetId) return;
+      if (clearAll) {
+        state.activeFilters = {};
+      } else if (col) {
+        if (!val || state.activeFilters[col] === val) {
+          delete state.activeFilters[col];
+        } else {
+          state.activeFilters[col] = val;
+        }
+      }
+
+      renderFilterBar();
+      setStatus("Cross-filtering dashboard...", "busy");
+      try {
+        const res = await fetch(`${API}/api/filter`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dataset_id: state.datasetId, filters: state.activeFilters }),
+        });
+        if (!res.ok) throw new Error(await res.text());
+        const filtered = await res.json();
+        renderKpis(filtered.kpis || []);
+        renderCharts(filtered.charts || []);
+        renderInsights(filtered.insights || []);
+        const activeEntries = Object.entries(state.activeFilters);
+        setStatus(
+          activeEntries.length
+            ? `Filtered by ${activeEntries.map(([k, v]) => `${k} = ${v}`).join(", ")}`
+            : "Showing full cleaned dataset",
+          "ok"
+        );
+      } catch (err) {
+        setStatus(`Filter error: ${err.message}`, "err");
+      }
+    }
+
+    function renderKpis(kpis) {
+      $("kpis").innerHTML = (kpis || []).slice(0, 6).map((k) => {
+        const delta = k.delta_pct;
+        let deltaHtml = "";
+        if (typeof delta === "number" && Number.isFinite(delta)) {
+          const cls = delta > 0 ? "up" : delta < 0 ? "down" : "neutral";
+          const arrow = delta > 0 ? "▲" : delta < 0 ? "▼" : "•";
+          deltaHtml = `<span class="kpi-delta ${cls}">${arrow} ${Math.abs(delta).toFixed(1)}%</span>`;
+        } else if (k.aggregation) {
+          deltaHtml = `<span class="kpi-delta neutral">${escapeHtml(k.aggregation)}</span>`;
+        }
+        return `
+          <article class="panel kpi-card" title="${escapeHtml(k.expression || "")}">
+            <div class="kpi-top">
+              <span class="kpi-name">${escapeHtml(k.name)}</span>
+              ${deltaHtml}
+            </div>
+            <div class="kpi-value">${escapeHtml(k.formatted_value ?? formatCompact(k.value, k.value_format))}</div>
+            <div class="kpi-sub">${escapeHtml(k.delta_label ? `${k.delta_label} · ${k.business_meaning || ""}` : (k.business_meaning || ""))}</div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderCharts(visuals) {
+      disposeCharts();
+      const grid = $("charts-grid");
+      if (!visuals || !visuals.length) {
+        grid.style.display = "none";
+        $("empty-state").style.display = "block";
+        return;
+      }
+      $("empty-state").style.display = "none";
+      grid.style.display = "grid";
+      grid.innerHTML = "";
+
+      visuals.forEach((v, idx) => {
+        const card = document.createElement("article");
+        card.className = "panel chart-card";
+        const typeLabel = (v.visual_type || "bar_chart").replace(/_/g, " ");
+        card.innerHTML = `
+          <div class="chart-head">
+            <div>
+              <h3 class="chart-title">${escapeHtml(v.title)}</h3>
+              <div class="chart-sub">${escapeHtml(v.x_axis || "Total")} · ${escapeHtml((v.aggregation || "sum").toUpperCase())} · Total ${escapeHtml(formatCompact(v.total, v.value_format))}</div>
+            </div>
+            <span class="badge">${escapeHtml(typeLabel)}</span>
+          </div>
+          <div class="chart-box" id="echart-${idx}"></div>
+        `;
+        grid.appendChild(card);
+        mountEChart(v, `echart-${idx}`, idx);
+      });
+    }
+
+    function mountEChart(v, domId, idx) {
+      const dom = $(domId);
+      const chart = echarts.init(dom, null, { renderer: "canvas" });
+      state.chartInstances.push(chart);
+
+      const rows = v.data || [];
+      const xKey = v.x_axis || Object.keys(rows[0] || {})[0] || "Category";
+      const yKey = v.y_axis || Object.keys(rows[0] || {})[1] || Object.keys(rows[0] || {})[0] || "Value";
+      const fmt = v.value_format || "number";
+      const vtype = v.visual_type || "bar_chart";
+
+      const labels = rows.map((r) => String(r[xKey] ?? "Unknown"));
+      const values = rows.map((r) => Number(r[yKey] ?? 0));
+      const accent = idx % 2 === 0 ? "#10B981" : "#06B6D4";
+      const accentAlt = idx % 2 === 0 ? "#059669" : "#0891B2";
+
+      const tooltipFormatter = (params) => {
+        const p = Array.isArray(params) ? params[0] : params;
+        const row = rows[p.dataIndex] || {};
+        const exact = formatExact(row[yKey] ?? p.value, fmt);
+        const share = row._share_pct != null ? `${Number(row._share_pct).toFixed(1)}%` : null;
+        const delta = row._delta_pct != null ? row._delta_pct : row._vs_avg_pct;
+        const deltaLabel = row._delta_pct != null ? "MoM Delta" : "vs Avg";
+        const deltaColor = delta > 0 ? "#10B981" : delta < 0 ? "#F43F5E" : "#94A3B8";
+        return `
+          <div style="font-family:Inter,sans-serif;min-width:170px;">
+            <div style="font-weight:700;color:#F8FAFC;margin-bottom:6px;border-bottom:1px solid #1E293B;padding-bottom:4px;">${escapeHtml(p.name)}</div>
+            <div style="display:flex;justify-content:space-between;gap:16px;font-size:12px;margin-bottom:3px;">
+              <span style="color:#94A3B8">${escapeHtml(yKey.replace(/_/g, " "))}</span>
+              <strong style="color:#10B981">${escapeHtml(exact)}</strong>
+            </div>
+            ${share ? `<div style="display:flex;justify-content:space-between;gap:16px;font-size:12px;margin-bottom:3px;"><span style="color:#94A3B8">Share</span><strong style="color:#06B6D4">${share}</strong></div>` : ""}
+            ${delta != null ? `<div style="display:flex;justify-content:space-between;gap:16px;font-size:12px;"><span style="color:#94A3B8">${deltaLabel}</span><strong style="color:${deltaColor}">${delta > 0 ? "+" : ""}${Number(delta).toFixed(1)}%</strong></div>` : ""}
+          </div>
+        `;
+      };
+
+      const baseTooltip = {
+        trigger: vtype === "donut_chart" || vtype === "pie_chart" ? "item" : "axis",
+        backgroundColor: "rgba(11, 15, 23, 0.95)",
+        borderColor: "#2B3B55",
+        borderWidth: 1,
+        padding: [10, 12],
+        textStyle: { color: "#F8FAFC" },
+        axisPointer: {
+          type: vtype.includes("line") || vtype.includes("area") ? "cross" : "shadow",
+          shadowStyle: { color: "rgba(16, 185, 129, 0.08)" },
+          lineStyle: { color: "#06B6D4", width: 1, type: "dashed" },
+          crossStyle: { color: "#06B6D4" },
+          label: { backgroundColor: "#131A26", borderColor: "#2B3B55", borderWidth: 1, color: "#F8FAFC" },
+        },
+        formatter: tooltipFormatter,
+      };
+
+      let option;
+
+      if (vtype === "donut_chart" || vtype === "pie_chart") {
+        option = {
+          color: PALETTE,
+          tooltip: baseTooltip,
+          legend: {
+            bottom: 0,
+            textStyle: { color: "#94A3B8", fontSize: 11 },
+            itemWidth: 10,
+            itemHeight: 10,
+          },
+          series: [{
+            name: yKey,
+            type: "pie",
+            radius: ["46%", "72%"],
+            center: ["50%", "44%"],
+            avoidLabelOverlap: true,
+            itemStyle: { borderColor: "#131A26", borderWidth: 2, borderRadius: 6 },
+            label: {
+              show: true,
+              color: "#F8FAFC",
+              fontSize: 11,
+              fontWeight: 600,
+              formatter: (p) => `${p.name}\n${p.percent.toFixed(1)}%`,
+            },
+            labelLine: { lineStyle: { color: "#334155" } },
+            emphasis: {
+              focus: "self",
+              scale: true,
+              scaleSize: 6,
+              itemStyle: { shadowBlur: 18, shadowColor: "rgba(16, 185, 129, 0.35)" },
+            },
+            data: rows.map((r) => ({ name: String(r[xKey] ?? "Unknown"), value: Number(r[yKey] ?? 0) })),
+          }],
+        };
+      } else if (vtype === "horizontal_bar_chart") {
+        const revLabels = [...labels].reverse();
+        const revValues = [...values].reverse();
+        option = {
+          grid: { left: 10, right: 64, top: 12, bottom: 18, containLabel: true },
+          tooltip: baseTooltip,
+          xAxis: {
+            type: "value",
+            splitLine: { lineStyle: { color: "rgba(148,163,184,0.1)", type: "dashed" } },
+            axisLabel: { color: "#94A3B8", fontSize: 11, formatter: (val) => formatCompact(val, fmt) },
+          },
+          yAxis: {
+            type: "category",
+            data: revLabels,
+            axisLine: { lineStyle: { color: "#1E293B" } },
+            axisLabel: {
+              color: "#CBD5E1",
+              fontSize: 11,
+              width: 115,
+              overflow: "truncate",
+            },
+          },
+          series: [{
+            type: "bar",
+            data: revValues,
+            barMaxWidth: 22,
+            itemStyle: {
+              borderRadius: [0, 7, 7, 0],
+              color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+                { offset: 0, color: accentAlt },
+                { offset: 1, color: accent },
+              ]),
+            },
+            emphasis: {
+              focus: "self",
+              itemStyle: { color: "#F59E0B", shadowBlur: 14, shadowColor: "rgba(245, 158, 11, 0.35)" },
+            },
+            label: {
+              show: true,
+              position: "right",
+              color: "#F8FAFC",
+              fontSize: 11,
+              fontWeight: 600,
+              formatter: (p) => formatCompact(p.value, fmt),
+            },
+            labelLayout: { hideOverlap: true },
+          }],
+        };
+      } else if (vtype.includes("line") || vtype.includes("area")) {
+        option = {
+          grid: { left: 12, right: 20, top: 28, bottom: 26, containLabel: true },
+          tooltip: baseTooltip,
+          xAxis: {
+            type: "category",
+            boundaryGap: false,
+            data: labels,
+            axisLine: { lineStyle: { color: "#1E293B" } },
+            axisLabel: { color: "#94A3B8", fontSize: 11 },
+          },
+          yAxis: {
+            type: "value",
+            splitLine: { lineStyle: { color: "rgba(148,163,184,0.1)", type: "dashed" } },
+            axisLabel: { color: "#94A3B8", fontSize: 11, formatter: (val) => formatCompact(val, fmt) },
+          },
+          series: [{
+            type: "line",
+            smooth: 0.32,
+            data: values,
+            symbol: "circle",
+            symbolSize: 8,
+            lineStyle: { width: 3, color: accent },
+            itemStyle: { color: accent, borderColor: "#0B0F17", borderWidth: 2 },
+            areaStyle: {
+              color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                { offset: 0, color: idx % 2 === 0 ? "rgba(16,185,129,0.34)" : "rgba(6,182,212,0.34)" },
+                { offset: 1, color: "rgba(11,15,23,0.02)" },
+              ]),
+            },
+            emphasis: {
+              focus: "series",
+              scale: 1.5,
+              itemStyle: { color: "#F59E0B", borderColor: "#F8FAFC", borderWidth: 2 },
+            },
+            label: {
+              show: labels.length <= 16,
+              position: "top",
+              color: "#E2E8F0",
+              fontSize: 10.5,
+              fontWeight: 600,
+              formatter: (p) => formatCompact(p.value, fmt),
+            },
+            labelLayout: { hideOverlap: true },
+          }],
+        };
+      } else {
+        option = {
+          grid: { left: 12, right: 16, top: 28, bottom: 24, containLabel: true },
+          tooltip: baseTooltip,
+          xAxis: {
+            type: "category",
+            data: labels,
+            axisLine: { lineStyle: { color: "#1E293B" } },
+            axisLabel: { color: "#CBD5E1", fontSize: 11, interval: 0, rotate: labels.length > 6 ? 22 : 0 },
+          },
+          yAxis: {
+            type: "value",
+            splitLine: { lineStyle: { color: "rgba(148,163,184,0.1)", type: "dashed" } },
+            axisLabel: { color: "#94A3B8", fontSize: 11, formatter: (val) => formatCompact(val, fmt) },
+          },
+          series: [{
+            type: "bar",
+            data: values,
+            barMaxWidth: 44,
+            itemStyle: {
+              borderRadius: [8, 8, 0, 0],
+              color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                { offset: 0, color: accent },
+                { offset: 1, color: accentAlt },
+              ]),
+            },
+            emphasis: {
+              focus: "self",
+              itemStyle: { color: "#F59E0B", shadowBlur: 16, shadowColor: "rgba(245, 158, 11, 0.35)" },
+            },
+            label: {
+              show: true,
+              position: "top",
+              color: "#F8FAFC",
+              fontSize: 11,
+              fontWeight: 700,
+              formatter: (p) => formatCompact(p.value, fmt),
+            },
+            labelLayout: { hideOverlap: true },
+          }],
+        };
+      }
+
+      chart.setOption(option);
+
+      // Interactive click cross-filtering for categorical dimensions
+      const filterable = (state.filterDimensions || []).some((d) => d.column === xKey);
+      if (filterable && v.x_axis) {
+        chart.on("click", (params) => {
+          const clickedVal = vtype === "horizontal_bar_chart"
+            ? params.name
+            : params.name;
+          if (clickedVal) {
+            applyCrossFilter(v.x_axis, clickedVal, false);
+          }
+        });
+      }
+    }
+
+    function renderInsights(insights) {
+      const panel = $("insights-panel");
+      if (!insights || !insights.length) {
+        panel.classList.remove("show");
+        return;
+      }
+      panel.classList.add("show");
+      $("insights-grid").innerHTML = insights.slice(0, 8).map((ins) => {
+        const t = String(ins.type || "insight").toLowerCase();
+        const cls = t.includes("top") || t.includes("highest") || t.includes("growth")
+          ? "positive"
+          : t.includes("summary") || t.includes("average")
+            ? "info"
+            : "";
+        return `
+          <article class="insight-card ${cls}">
+            <div class="insight-type">${escapeHtml(t.replace(/_/g, " "))} · ${escapeHtml(ins.metric || "")}</div>
+            <div class="insight-text">${escapeHtml(ins.insight || "")}</div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    window.addEventListener("resize", () => {
+      state.chartInstances.forEach((inst) => inst.resize());
+    });
+  </script>
+</body>
 </html>

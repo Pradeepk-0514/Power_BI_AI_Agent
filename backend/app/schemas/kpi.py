@@ -9,6 +9,7 @@ class KPIItem(BaseModel):
     aggregation: str
     description: str
     business_meaning: str
+    expression: Optional[str] = None
 
 
 class KPIGenerationRequest(BaseModel):

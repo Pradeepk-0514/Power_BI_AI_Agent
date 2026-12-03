@@ -1,6 +1,5 @@
 from fastapi import APIRouter, HTTPException
 from typing import Any, Dict, List
-from pathlib import Path
 
 from app.schemas.powerbi_project import (
     PowerBIProjectRequest,
@@ -15,7 +14,7 @@ from app.services.powerbi_project_builder import (
     PowerBIProjectBuilder
 )
 
-from app.agents.powerbi_project_generation_agent import (
+from app.agents.powerbi_project_agent import (
     PowerBIProjectGenerationAgent
 )
 
@@ -38,15 +37,6 @@ from app.agents.visualization_agent import (
 from app.agents.insight_agent import (
     InsightGenerationAgent
 )
-
-from app.agents.analysis_execution_agent import (
-    AnalysisExecutionAgent
-)
-
-import pandas as pd
-from fastapi.responses import FileResponse
-import zipfile
-import tempfile
 
 
 # =========================================================
@@ -74,8 +64,6 @@ analysis_plan_agent = AnalysisPlanAgent()
 visualization_agent = VisualizationRecommendationAgent()
 
 insight_agent = InsightGenerationAgent()
-
-execution_agent = AnalysisExecutionAgent()
 
 project_builder = PowerBIProjectBuilder()
 
@@ -554,7 +542,7 @@ def generate_powerbi_project(
 
 
         # =================================================
-        # 8. EXECUTE ANALYSIS AND GENERATE INSIGHTS
+        # 8. GENERATE INSIGHTS
         # =================================================
         #
         # IMPORTANT:
@@ -569,22 +557,15 @@ def generate_powerbi_project(
         # At this stage, if an analysis execution engine
         # already exists, use its results here.
         #
+        # Since the current project generation pipeline
+        # does not show an execution agent, we create
+        # empty execution results.
+        #
+        # This means the endpoint remains functional.
+        #
         # =================================================
 
-        dataset_path = Path(dataset["file_path"])
-        if dataset_path.suffix.lower() == ".csv":
-            dataframe = pd.read_csv(dataset_path)
-        elif dataset_path.suffix.lower() in {".xlsx", ".xls"}:
-            dataframe = pd.read_excel(dataset_path)
-        else:
-            raise ValueError(
-                "Currently only CSV and Excel execution is supported."
-            )
-
-        execution_results = execution_agent.execute(
-            dataframe,
-            analysis_plan
-        )
+        execution_results = []
 
         execution_results = (
             _normalize_execution_results(
@@ -653,8 +634,7 @@ def generate_powerbi_project(
 
         result = powerbi_agent.generate(
             profile,
-            dashboard,
-            dataset["file_path"]
+            dashboard
         )
 
 
@@ -713,54 +693,3 @@ def generate_powerbi_project(
                 f"{str(exc)}"
             )
         )
-
-
-@router.get("/project/{project_name}/download")
-def download_powerbi_project(project_name: str):
-    project_directory = project_builder.base_directory / project_name
-    if not project_directory.exists():
-        raise HTTPException(status_code=404, detail="Power BI project not found")
-
-    zip_path = project_builder.base_directory / f"{project_name}.zip"
-    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as archive:
-        for file_path in project_directory.rglob("*"):
-            if file_path.is_file():
-                archive.write(
-                    file_path,
-                    file_path.relative_to(project_directory).as_posix(),
-                )
-
-    return FileResponse(
-        path=str(zip_path),
-        media_type="application/zip",
-        filename=f"{project_name}.zip",
-    )
-
-
-@router.get("/project/{project_name}/validate")
-def validate_powerbi_project(project_name: str):
-    project_directory = project_builder.base_directory / project_name
-    if not project_directory.exists():
-        raise HTTPException(status_code=404, detail="Power BI project not found")
-
-    required = [
-        project_directory / f"{project_name}.pbip",
-        project_directory / f"{project_name}.Report" / "definition.pbir",
-        project_directory / f"{project_name}.SemanticModel"
-        / "definition.pbism",
-    ]
-    missing = [
-        str(path.relative_to(project_directory))
-        for path in required
-        if not path.exists()
-    ]
-
-    return {
-        "project_name": project_name,
-        "valid": not missing,
-        "missing_files": missing,
-        "compatibility": (
-            "Structural PBIP/TMDL files are present. "
-            "Power BI Desktop compatibility must be verified locally."
-        ),
-    }

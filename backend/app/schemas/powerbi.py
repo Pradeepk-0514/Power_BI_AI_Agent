@@ -32,3 +32,6 @@ class PowerBIProjectResponse(BaseModel):
     status: str
     project_type: str
     files: List[PowerBIFile]
+    project_directory: Optional[str] = None
+    files_created: Optional[int] = None
+    pbip_zip: Optional[str] = None

@@ -1,6 +1,5 @@
 import json
 import re
-from pathlib import Path
 from typing import Any, Dict, List
 
 
@@ -45,8 +44,7 @@ class PowerBIProjectGenerationAgent:
     def generate(
         self,
         profile: Dict[str, Any],
-        dashboard: Dict[str, Any],
-        source_path: str = ""
+        dashboard: Dict[str, Any]
     ) -> Dict[str, Any]:
 
         dashboard_title = dashboard.get(
@@ -87,22 +85,6 @@ class PowerBIProjectGenerationAgent:
             )
         })
 
-        files.append({
-            "path": (
-                f"{project_name}.Report/"
-                "definition/version.json"
-            ),
-            "content": self._generate_report_version()
-        })
-
-        files.append({
-            "path": (
-                f"{project_name}.Report/"
-                "definition/report.json"
-            ),
-            "content": self._generate_report_definition()
-        })
-
         # ------------------------------------------------------
         # 3. REPORT PAGES + VISUALS
         # ------------------------------------------------------
@@ -126,22 +108,13 @@ class PowerBIProjectGenerationAgent:
             "content": self._generate_definition_pbism()
         })
 
-        files.append({
-            "path": (
-                f"{project_name}.SemanticModel/"
-                "version.json"
-            ),
-            "content": self._generate_definition_version()
-        })
-
         # ------------------------------------------------------
         # 5. TMDL SEMANTIC MODEL
         # ------------------------------------------------------
 
         semantic_files = self._generate_tmdl_files(
             project_name,
-            profile,
-            source_path
+            profile
         )
 
         files.extend(semantic_files)
@@ -249,46 +222,6 @@ class PowerBIProjectGenerationAgent:
             indent=4
         )
 
-    def _generate_report_version(self) -> str:
-
-        definition_version = {
-            "$schema": (
-                "https://developer.microsoft.com/"
-                "json-schemas/fabric/item/report/definition/"
-                "versionMetadata/1.0.0/schema.json"
-            ),
-            "version": "1.0.0"
-        }
-
-        return json.dumps(
-            definition_version,
-            indent=4
-        )
-
-    def _generate_report_definition(self) -> str:
-
-        definition = {
-            "$schema": (
-                "https://developer.microsoft.com/"
-                "json-schemas/fabric/item/report/definition/"
-                "report/1.0.0/schema.json"
-            ),
-            "layoutOptimization": "None",
-            "themeCollection": {},
-            "sections": [
-                {
-                    "name": "Overview",
-                    "displayName": "Overview",
-                    "visualContainers": []
-                }
-            ]
-        }
-
-        return json.dumps(
-            definition,
-            indent=4
-        )
-
     # ==========================================================
     # REPORT FILES
     # ==========================================================
@@ -336,19 +269,10 @@ class PowerBIProjectGenerationAgent:
             # --------------------------------------------------
 
             page_definition = {
-                "$schema": (
-                    "https://developer.microsoft.com/"
-                    "json-schemas/fabric/item/report/definition/"
-                    "page/1.0.0/schema.json"
-                ),
                 "name": page_folder_name,
                 "displayName": page_name,
-                "displayOption": "FitToPage",
                 "width": 1280,
-                "height": 720,
-                "filters": "[]",
-                "config": "{}",
-                "visualContainers": []
+                "height": 720
             }
 
             files.append({
@@ -360,6 +284,51 @@ class PowerBIProjectGenerationAgent:
                     indent=4
                 )
             })
+
+            # --------------------------------------------------
+            # VISUALS
+            # --------------------------------------------------
+
+            visuals = page.get(
+                "visuals",
+                []
+            )
+
+            for visual_index, visual in enumerate(
+                visuals,
+                start=1
+            ):
+
+                visual_id = visual.get(
+                    "visual_id",
+                    f"visual_{visual_index}"
+                )
+
+                visual_folder = (
+                    self._safe_folder_name(
+                        str(visual_id)
+                    )
+                )
+
+                visual_definition = (
+                    self._generate_visual_definition(
+                        visual,
+                        visual_id
+                    )
+                )
+
+                files.append({
+                    "path": (
+                        f"{page_path}/"
+                        f"visuals/"
+                        f"{visual_folder}/"
+                        "visual.json"
+                    ),
+                    "content": json.dumps(
+                        visual_definition,
+                        indent=4
+                    )
+                })
 
         return files
 
@@ -373,22 +342,12 @@ class PowerBIProjectGenerationAgent:
         visual_id: str
     ) -> Dict[str, Any]:
 
-        requested_type = visual.get(
+        visual_type = visual.get(
             "visual_type",
             visual.get(
                 "type",
                 "chart"
             )
-        )
-
-        visual_type = {
-            "line_chart": "lineChart",
-            "bar_chart": "clusteredBarChart",
-            "kpi_card": "card",
-            "card": "card"
-        }.get(
-            requested_type,
-            "card"
         )
 
         title = visual.get(
@@ -412,24 +371,11 @@ class PowerBIProjectGenerationAgent:
         )
 
         return {
-            "$schema": (
-                "https://developer.microsoft.com/"
-                "json-schemas/fabric/item/report/definition/"
-                "visualContainer/1.0.0/schema.json"
-            ),
-            "name": visual_id,
-            "position": {
-                "x": position.get("x", 0),
-                "y": position.get("y", 0),
-                "width": position.get("width", 400),
-                "height": position.get("height", 250)
-            },
-            "visual": {
-                "visualType": visual_type,
-                "query": {
-                    "queryState": {}
-                }
-            }
+            "id": visual_id,
+            "visualType": visual_type,
+            "name": title,
+            "position": position,
+            "configuration": configuration
         }
 
     # ==========================================================
@@ -443,29 +389,13 @@ class PowerBIProjectGenerationAgent:
                 "https://developer.microsoft.com/"
                 "json-schemas/fabric/item/"
                 "semanticModel/definitionProperties/"
-                "1.0.0/schema.json"
+                "2.0.0/schema.json"
             ),
-            "version": "4.0"
+            "version": 4
         }
 
         return json.dumps(
             definition,
-            indent=4
-        )
-
-    def _generate_definition_version(self) -> str:
-
-        definition_version = {
-            "$schema": (
-                "https://developer.microsoft.com/"
-                "json-schemas/fabric/item/version/"
-                "1.0.0/schema.json"
-            ),
-            "version": "1.0.0"
-        }
-
-        return json.dumps(
-            definition_version,
             indent=4
         )
 
@@ -476,8 +406,7 @@ class PowerBIProjectGenerationAgent:
     def _generate_tmdl_files(
         self,
         project_name: str,
-        profile: Dict[str, Any],
-        source_path: str
+        profile: Dict[str, Any]
     ) -> List[Dict[str, Any]]:
 
         files: List[Dict[str, Any]] = []
@@ -518,8 +447,7 @@ class PowerBIProjectGenerationAgent:
         # ------------------------------------------------------
 
         table_tmdl = self._generate_dataset_table_tmdl(
-            profile,
-            source_path
+            profile
         )
 
         files.append({
@@ -539,7 +467,7 @@ class PowerBIProjectGenerationAgent:
     def _generate_database_tmdl(self) -> str:
 
         return """database
-    compatibilityLevel: 1606
+    compatibilityLevel: 1600
 """
 
     # ==========================================================
@@ -550,7 +478,6 @@ class PowerBIProjectGenerationAgent:
 
         return """model Model
     culture: en-US
-    defaultPowerBIDataSourceVersion: powerBI_V3
 """
 
     # ==========================================================
@@ -559,8 +486,7 @@ class PowerBIProjectGenerationAgent:
 
     def _generate_dataset_table_tmdl(
         self,
-        profile: Dict[str, Any],
-        source_path: str
+        profile: Dict[str, Any]
     ) -> str:
 
         numeric_columns = profile.get(
@@ -591,15 +517,6 @@ class PowerBIProjectGenerationAgent:
 
         lines.append("")
 
-        lines.extend(
-            self._generate_partition_tmdl(
-                profile,
-                source_path
-            )
-        )
-
-        lines.append("")
-
         # ------------------------------------------------------
         # NUMERIC COLUMNS
         # ------------------------------------------------------
@@ -619,10 +536,6 @@ class PowerBIProjectGenerationAgent:
 
             lines.append(
                 "        dataType: double"
-            )
-
-            lines.append(
-                f"        sourceColumn: {safe_column}"
             )
 
             lines.append(
@@ -659,10 +572,6 @@ class PowerBIProjectGenerationAgent:
             )
 
             lines.append(
-                f"        sourceColumn: {safe_column}"
-            )
-
-            lines.append(
                 "        summarizeBy: none"
             )
 
@@ -696,10 +605,6 @@ class PowerBIProjectGenerationAgent:
             )
 
             lines.append(
-                f"        sourceColumn: {safe_column}"
-            )
-
-            lines.append(
                 "        summarizeBy: none"
             )
 
@@ -712,77 +617,6 @@ class PowerBIProjectGenerationAgent:
             lines.append("")
 
         return "\n".join(lines)
-
-    def _generate_partition_tmdl(
-        self,
-        profile: Dict[str, Any],
-        source_path: str
-    ) -> List[str]:
-
-        if not source_path:
-            source_path = "C:/data/dataset.csv"
-
-        else:
-            source_path = str(
-                Path(source_path).resolve()
-            )
-
-        escaped_path = source_path.replace(
-            "\\",
-            "/"
-        ).replace(
-            '"',
-            '""'
-        )
-
-        extension = source_path.lower().rsplit(
-            ".",
-            1
-        )[-1]
-
-        if extension == "csv":
-            source = [
-                "            let",
-                (
-                    '                Source = Csv.Document('
-                    f'File.Contents("{escaped_path}"), '
-                    '[Delimiter=",", Encoding=65001, '
-                    'QuoteStyle=QuoteStyle.Csv]),'
-                ),
-                (
-                    "                PromotedHeaders = "
-                    "Table.PromoteHeaders(Source, "
-                    "[PromoteAllScalars=true])"
-                ),
-                "            in",
-                "                PromotedHeaders"
-            ]
-        else:
-            source = [
-                "            let",
-                (
-                    '                Source = Excel.Workbook('
-                    f'File.Contents("{escaped_path}"), '
-                    "null, true),"
-                ),
-                (
-                    "                FirstSheet = Source{0}[Data],"
-                ),
-                (
-                    "                PromotedHeaders = "
-                    "Table.PromoteHeaders(FirstSheet, "
-                    "[PromoteAllScalars=true])"
-                ),
-                "            in",
-                "                PromotedHeaders"
-            ]
-
-        return [
-            "    partition Dataset = m",
-            "        mode: import",
-            "        source =",
-            *source
-        ]
 
     # ==========================================================
     # SAFE FOLDER NAME

@@ -1,0 +1,22 @@
+{
+    "id": "visual_6",
+    "visualType": "donut_chart",
+    "name": "Page by Availability",
+    "position": {
+        "x": 600,
+        "y": 700,
+        "width": 560,
+        "height": 300
+    },
+    "configuration": {
+        "chart_type": "donut_chart",
+        "x_axis": "Availability",
+        "y_axis": "Page",
+        "aggregation": "sum",
+        "value_format": "integer",
+        "interactions": {
+            "tooltip": true,
+            "cross_filter": true
+        }
+    }
+}

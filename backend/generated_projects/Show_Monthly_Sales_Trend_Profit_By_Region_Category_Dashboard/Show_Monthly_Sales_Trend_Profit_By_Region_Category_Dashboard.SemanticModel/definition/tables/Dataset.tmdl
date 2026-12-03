@@ -1,0 +1,97 @@
+table Dataset
+    lineageTag: 00000000-0000-0000-0000-000000000001
+
+    column Page
+        dataType: double
+        summarizeBy: sum
+        lineageTag: 00000000-0000-0000-0000-000000000001
+
+    column Rating_detail
+        dataType: double
+        summarizeBy: sum
+        lineageTag: 00000000-0000-0000-0000-000000000002
+
+    column Rating_listing
+        dataType: double
+        summarizeBy: sum
+        lineageTag: 00000000-0000-0000-0000-000000000003
+
+    column Reviews_Count_detail
+        dataType: double
+        summarizeBy: sum
+        lineageTag: 00000000-0000-0000-0000-000000000004
+
+    column Reviews_Count_listing
+        dataType: double
+        summarizeBy: sum
+        lineageTag: 00000000-0000-0000-0000-000000000005
+
+    column Availability
+        dataType: string
+        summarizeBy: none
+        lineageTag: 00000000-0000-0000-0000-000000000100
+
+    column Brand_heuristic_listing
+        dataType: string
+        summarizeBy: none
+        lineageTag: 00000000-0000-0000-0000-000000000101
+
+    column Discount
+        dataType: string
+        summarizeBy: none
+        lineageTag: 00000000-0000-0000-0000-000000000102
+
+    column Image_URL_listing
+        dataType: string
+        summarizeBy: none
+        lineageTag: 00000000-0000-0000-0000-000000000103
+
+    column Original_Price
+        dataType: string
+        summarizeBy: none
+        lineageTag: 00000000-0000-0000-0000-000000000104
+
+    column Price
+        dataType: string
+        summarizeBy: none
+        lineageTag: 00000000-0000-0000-0000-000000000105
+
+    column Subcategory
+        dataType: string
+        summarizeBy: none
+        lineageTag: 00000000-0000-0000-0000-000000000106
+
+    column Target_Audience
+        dataType: string
+        summarizeBy: none
+        lineageTag: 00000000-0000-0000-0000-000000000107
+
+    column Top_Section
+        dataType: string
+        summarizeBy: none
+        lineageTag: 00000000-0000-0000-0000-000000000108
+
+    column Scraped_At
+        dataType: dateTime
+        summarizeBy: none
+        lineageTag: 00000000-0000-0000-0000-000000000200
+
+    measure 'Total Page' = SUM('Dataset'[Page])
+        formatString: #,##0.00
+        lineageTag: 00000000-0000-0000-0001-000000000001
+
+    measure 'Avg Page' = AVERAGE('Dataset'[Page])
+        formatString: #,##0.00
+        lineageTag: 00000000-0000-0000-0001-000000000002
+
+    measure 'Total Records' = COUNTROWS('Dataset')
+        formatString: #,##0
+        lineageTag: 00000000-0000-0000-0001-000000000003
+
+    measure 'Prior Month Page' = CALCULATE(SUM('Dataset'[Page]), DATEADD('Dataset'[Scraped At], -1, MONTH))
+        formatString: #,##0.00
+        lineageTag: 00000000-0000-0000-0001-000000000004
+
+    measure 'Average Rating (Detail)' = AVERAGE('Dataset'[Rating (detail)])
+        formatString: #,##0.00
+        lineageTag: 00000000-0000-0000-0001-000000000005
